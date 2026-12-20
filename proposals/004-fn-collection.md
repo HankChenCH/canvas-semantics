@@ -14,7 +14,7 @@
 ## 语料影响
 
 - 涉及契约与模块文件：`expression-eval` / `fn-collection`（**新模块文件**，`GOVERNANCE.md` §3.1 函数族单列）；**主版本 v3.0 → v4.0**，v3.0 目录冻结不动；v4.0 = 六模块文件全量快照（shell/path/fn-date/fn-number 的 cases 逐字节承 v3.0，fn-collection/fn-string 新增）；
-- 用例变化：fn-collection 新增 18 例（提案期用例集逐条迁入），钉面——
+- 用例变化：fn-collection 新增 19 例（提案期用例集逐条迁入），钉面——
   | 用例 | 钉点 |
   |---|---|
   | join-multi-element | 正形态：2 元素数组 + 属性名 + 分隔符 → 「张三、李四」 |
@@ -27,6 +27,7 @@
   | join-first-arg-null-empty-signal | 首参 null 同缺字段信号 |
   | join-first-arg-scalar-type-mismatch | 标量落数组位 = `expression_type_mismatch`（反向划界，spec 实现决策 1） |
   | join-deep-path-column-type-mismatch | 深路径列写法解析为标量落数组位 = `expression_type_mismatch`（need E4 指回非目标，不静默降级） |
+  | join-one-arg-syntax-error | 字面单参简写形态先中 3 参必填签名 = `expression_syntax_error`（深路径双例并存的文法侧分例，spec §8 引用） |
   | join-object-type-mismatch | 对象落数组位 = `expression_type_mismatch`（首参要求数组，对象非数组） |
   | join-second-arg-path-syntax-error | 第二参写路径（非字符串字面量）= `expression_syntax_error`（先例 `date-second-arg-path`） |
   | join-third-arg-number-syntax-error | 第三参写数字（非字符串字面量）= `expression_syntax_error`（先例 `date-second-arg-number-syntax-error`） |
