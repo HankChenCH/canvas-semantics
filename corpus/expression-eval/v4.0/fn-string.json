@@ -2,10 +2,9 @@
     "meta": {
         "contract": "expression-eval v4.0",
         "notes": [
-            "提案 005(fn-string)提案期用例,工票 20261220-d166 产出;volatile、不占 contract 版本(GOVERNANCE §7),转正时全量迁入 corpus/expression-eval/v4.0/fn-string.json(与提案 004 并一个转正提交,六模块全量快照);meta.contract 双写互检自迁入 v4.0 目录起生效(先例提案 003);",
-            "钉面语义依据 = proposals/005-fn-string.md(spec need20261220-4be0-20261220-c9a6 实现决策 2、验收场景 FR-3、substr 负号/串参文法错异常流);边缘语义提案期终裁:upper/lower 仅 ASCII 变换、trim 六字符集、substr 0 起始码点索引、replace 字面量全替换(空值/越界/未命中/多字节,spec 实现决策 2 授权);",
-            "提案期出红:upper/lower/trim/substr/replace 均不在 v3.0 白名单,现行 runner 面正形态用例与 type_mismatch 负形态用例命中未知函数 fail-fast(expression_syntax_error),转正后随实现票接线转绿;",
-            "载体形态同 expression-eval:cases[] = {name, description, template, context, expect},expect = 输出串 | {errorCode};errorCode 仅 expression_syntax_error / expression_type_mismatch(零新 code,spec 实现决策 4)。"
+            "v4.0 = 提案 005（fn-string 字符串精简集 upper/lower/trim/substr/replace）转正（2026-12-20，工票 20261220-d166，转正三步一个提交）：提案期 30 例迁入（模板/上下文/期望逐字节不变）；v3.0 目录冻结（GOVERNANCE §4）；",
+            "语义权威面 = ../../spec/expression.md §9（提案 005 §薄规格影响合入）；零新 code（expression_syntax_error / expression_type_mismatch 复用，spec 实现决策 4）；提案历史与提案期出红证据（未知函数 fail-fast 命中）见 ../../proposals/005-fn-string.md 转正记录；",
+            "载体形态：cases[] = {name, description, template, context, expect}，expect = 输出串 | {errorCode}；用例名唯一作用域 = 契约版本、跨模块文件。"
         ]
     },
     "cases": [

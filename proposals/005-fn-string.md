@@ -1,7 +1,7 @@
 # 005: 字符串函数精简集 fn-string（upper/lower/trim/substr/replace，expression-eval v4.0）
 
-- 状态：proposal
-- 提案期用例：`corpus/proposals/005-fn-string/`
+- 状态：integrated（2026-12-20 转正，与提案 004 并同一提交完成转正三步，记录见文末）
+- 提案期用例：已迁入 `corpus/expression-eval/v4.0/fn-string.json`（提案期目录随之删除）
 - 关联：spec `need20261220-4be0-20261220-c9a6-builtin-function-expansion.md`（实现决策 2、验收场景 FR-3 与 substr 文法错异常流）；调研 20261220-c050 §Q2 雾区字符串函数族边界（第一层快车道候选①）；姊妹提案 [004](004-fn-collection.md)（同轮 fn-collection）；薄规格 `spec/expression.md`
 - 摘要：expression-eval 新增字符串函数族模块 `fn-string`，收编精简集五函数：`upper(path)` / `lower(path)` / `trim(path)` 各 1 参，`substr(path, start[, length])` 2–3 参（start/length 无符号整数数字字面量，length 缺省 = 到串尾），`replace(path, 'from', 'to')` 3 参全部替换为初始语义——字符串函数族整族缺席是调研 §Q2 雾区最高频点名项（9/12 产品、业界兼容好），本提案按精简集起步（need D3 最小集），边缘语义（空值/越界/未命中/多字节字符）归提案期用例钉定。语义变更走 expression-eval 主版本 v3.0 → **v4.0**（`GOVERNANCE.md` §3.1/§4，与提案 004 并一个转正 PR）。
 
@@ -71,4 +71,9 @@
 
 ## 转正记录
 
-（integrated 后回填：转正提交、语料落点目录与版本、注册表登记清单、各实现仓重签状态。）
+- 转正提交：工票 20261220-d166（canvas-semantics 仓，2026-12-20；提案态三件套先行、转正一个提交，与提案 004 同提交；语料先行 → go-canvas runner 红（30/30 用例未知函数 fail-fast 命中，五函数均不在 v3.0 白名单，提案期实证）→ 实现票接线 → 绿，go/php 实现重签随接线票记账）。
+- 语料落点：`corpus/expression-eval/v4.0/` 全量快照六模块（fn-string 30 例迁入，与 fn-collection 19 例并目录；shell/path/fn-date/fn-number 的 cases 逐字节承 v3.0、期望值零变化）；提案期目录 `corpus/proposals/005-fn-string/` 迁入后删除。
+- 薄规格登记：`spec/expression.md` 新增 §9 fn-string 族节（编排在 §8 fn-collection 之后、§5 错误汇总之后——保 §5/§6/§7 章节号零迁移与仓内指针不断链，落位说明见提案 004 转正记录）；§7 雾区清单移除「字符串函数族」（其余雾区项不动）；头部与权威指针 v2.0 → v4.0 补正（与提案 004 同一转正提交）。
+- 注册表登记：`SUPPORT-SURFACE.md` §2 expression-eval 版本规范形升至 `v4.0` + 模块注册表增 `fn-string` 行（§3 示例声明同步）；**无新 code**、无新保留名。
+- 钉定终裁（spec 实现决策 2 边缘语义授权）：upper/lower = **仅 ASCII 字母变换**（全角/汉字不变换不损坏——双端零依赖共同子集，否 Go `strings.ToUpper` 式全变换）；trim = 片段 trim 同款六字符集（全角空白不在字符集）；substr = **0 起始码点索引**（否字节偏移——中文域必损坏）；越界/零长 = 空串（数据态按值面宽松）；replace = 字面量全替换、未命中直通、空 'to' 删除。
+- 实现仓重签状态：php-canvas-next（求值权威端，仓外）与 go-canvas 随接线票实现五函数 + pin 移动后重签 `support-surface.json`（expression-eval v3.0 → v4.0）——spec 实现决策 7 外部依赖，转正语料即其实现输入；canvas-web 编辑器建议面（FR-4，七函数签名 + 一句话说明）随 canvas-web 接线票，本仓不涉。

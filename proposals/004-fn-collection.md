@@ -1,7 +1,7 @@
 # 004: 收集函数族 fn-collection（join/count 形态一，expression-eval v4.0）
 
-- 状态：proposal
-- 提案期用例：`corpus/proposals/004-fn-collection/`
+- 状态：integrated（2026-12-20 转正，与提案 005 并同一提交完成转正三步，记录见文末）
+- 提案期用例：已迁入 `corpus/expression-eval/v4.0/fn-collection.json`（提案期目录随之删除）
 - 关联：spec `need20261220-4be0-20261220-c9a6-builtin-function-expansion.md`（实现决策 1/3、验收场景 FR-1/FR-2 与异常流 need E1–E4 对应用例）；调研 20261220-c050 §Q1 形态一判定；姊妹提案 [005](005-fn-string.md)（同轮 fn-string 精简集）；薄规格 `spec/expression.md`
 - 摘要：expression-eval 新增收集函数族模块 `fn-collection`：`join(数组路径, '属性名', '分隔符')` 取列拼接 + `count(数组路径)` 计数，「数组路径 + 属性名/分隔符常量参」的形态一写法（Liquid `map`+`join`/Airtable `ARRAYJOIN`/飞书 `CONCATENATE` 同形佐证，调研来源 6/7/8）；「容器落参数位 = `expression_type_mismatch`」按函数签名开例外——fn-collection 首参要求数组值，标量落该位反向 `expression_type_mismatch`；外壳文法/路径文法/实参文法零改动（路径 `users` 本身合法，变更点仅在签名/求值语义层）。语义变更走 expression-eval 主版本 v3.0 → **v4.0**（`GOVERNANCE.md` §3.1/§4）。
 
@@ -60,4 +60,9 @@
 
 ## 转正记录
 
-（integrated 后回填：转正提交、语料落点目录与版本、注册表登记清单、各实现仓重签状态。）
+- 转正提交：工票 20261220-d166（canvas-semantics 仓，2026-12-20；提案态三件套先行、转正一个提交，与提案 005 同提交；语料先行 → go-canvas runner 红（49/49 用例未知函数 fail-fast 命中，七函数均不在 v3.0 白名单，提案期实证）→ 实现票接线 → 绿，go/php 实现重签随接线票记账）。
+- 语料落点：`corpus/expression-eval/v4.0/` 全量快照六模块（shell/path/fn-date/fn-number 的 cases 逐字节承 v3.0、期望值零变化 + fn-collection 19 例 + fn-string 30 例迁入）；提案期目录 `corpus/proposals/004-fn-collection/` 迁入后删除。
+- 薄规格登记：`spec/expression.md` 头部与权威指针 v2.0 → v4.0 补正（调研 20261220-c050 §遗留①漂移随本转正顺带完成）；§0 内建函数闭集行扩至 11 函数；§1 函数名空间白名单表述同步；§5 错误分类追加两族零新 code 归位行；新增 §8 fn-collection 族节。落位说明：族节编排在 §5 错误汇总之后（§8/§9）而非「§4 与错误汇总之间」的初稿编排——保 §5/§6/§7 章节号与其内外部引用零迁移（corpus/README 等仓内指针不断链），代价 = 函数节与 fn-date/fn-number（§3/§4）不连续。
+- 注册表登记：`SUPPORT-SURFACE.md` §2 expression-eval 版本规范形升至 `v4.0` + 模块注册表增 `fn-collection`/`fn-string` 两行（§3 示例声明同步）；**无新 code**、无新保留名（`spec/error-codes.json` 零改动）。
+- 钉定终裁（spec 备注 6 授权通道）：join 元素缺属性 = 空串占位、分隔符照常（need A2 倾向形态照准）；属性名不命中全元素 = 空串（need E3 缺字段信号面照准）；count 首参未命中 = **空串**（need A1 两可形态裁决为空串——「无此数组」与「有数组且为空 = `0`」两信号分例钉死，`count-missing-empty-signal` / `count-empty-array-zero`）；深路径列写法 = 标量落数组位 `expression_type_mismatch`（need E4 不静默降级照准，单参简写形态先中参数个数不符、双例并存钉面）。
+- 实现仓重签状态：php-canvas-next（求值权威端，仓外）与 go-canvas 随接线票实现七函数 + pin 移动后重签 `support-surface.json`（expression-eval v3.0 → v4.0）——spec 实现决策 7 外部依赖，转正语料即其实现输入；canvas-web（编辑器画像，仅 scan）零改动。

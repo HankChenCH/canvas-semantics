@@ -2,10 +2,9 @@
     "meta": {
         "contract": "expression-eval v4.0",
         "notes": [
-            "提案 004(fn-collection)提案期用例,工票 20261220-d166 产出;volatile、不占 contract 版本(GOVERNANCE §7),转正时全量迁入 corpus/expression-eval/v4.0/fn-collection.json(与提案 005 并一个转正提交,六模块全量快照);meta.contract 双写互检自迁入 v4.0 目录起生效(先例提案 003);",
-            "钉面语义依据 = proposals/004-fn-collection.md(spec need20261220-4be0-20261220-c9a6 实现决策 1/3、验收场景 FR-1/FR-2、异常流 need E1–E4 对应用例);join 元素缺属性 = 空串占位分隔符照常、属性名不命中全元素 = 空串、count 首参未命中 = 空串(倾向形态提案期终裁,spec 备注 6 授权);",
-            "提案期出红:join/count 均不在 v3.0 白名单,现行 runner 面正形态用例与 type_mismatch 负形态用例命中未知函数 fail-fast(expression_syntax_error),转正后随实现票接线转绿;",
-            "载体形态同 expression-eval:cases[] = {name, description, template, context, expect},expect = 输出串 | {errorCode};errorCode 仅 expression_syntax_error / expression_type_mismatch(零新 code,spec 实现决策 4)。"
+            "v4.0 = 提案 004（fn-collection 收集函数族 join/count）转正（2026-12-20，工票 20261220-d166，转正三步一个提交）：提案期 19 例迁入（模板/上下文/期望逐字节不变）；v3.0 目录冻结（GOVERNANCE §4）；",
+            "语义权威面 = ../../spec/expression.md §8（提案 004 §薄规格影响合入）；零新 code（expression_syntax_error / expression_type_mismatch 复用，spec 实现决策 4）；提案历史与提案期出红证据（未知函数 fail-fast 命中）见 ../../proposals/004-fn-collection.md 转正记录；",
+            "载体形态：cases[] = {name, description, template, context, expect}，expect = 输出串 | {errorCode}；用例名唯一作用域 = 契约版本、跨模块文件。"
         ]
     },
     "cases": [
