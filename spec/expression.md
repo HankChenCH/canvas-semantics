@@ -1,24 +1,24 @@
-# expression.md — 表达式求值薄规格（expression-eval v2.0）
+# expression.md — 表达式求值薄规格（expression-eval v4.0）
 
-语义权威 = `corpus/expression-eval/v2.0/` 四模块语料（`shell` / `path` / `fn-date` / `fn-number`）+ 本正文（`GOVERNANCE.md` §0）。正文承担两件事：冻结面的系统表述（语法文法、路径语义、内建函数签名与舍入/格式化语义、求值上下文形状，`GOVERNANCE.md` §1）与语料钉不住的优先级裁决、未钉区显式声明。条目以「模块文件:用例名」指认钉住它的用例；标注 **[未钉]** 的条目是语料暂无用例的裁决/现状，可随次版本补用例升格为语料钉死。
+语义权威 = `corpus/expression-eval/v4.0/` 六模块语料（`shell` / `path` / `fn-date` / `fn-number` / `fn-collection` / `fn-string`）+ 本正文（`GOVERNANCE.md` §0）。正文承担两件事：冻结面的系统表述（语法文法、路径语义、内建函数签名与舍入/格式化语义、求值上下文形状，`GOVERNANCE.md` §1）与语料钉不住的优先级裁决、未钉区显式声明。条目以「模块文件:用例名」指认钉住它的用例；标注 **[未钉]** 的条目是语料暂无用例的裁决/现状，可随次版本补用例升格为语料钉死。
 
 ## 0. 总览与分轴哲学
 
-- 求值器 = mustache 外壳 + 受限表达式子集：`{{ }}` 划定表达式片段，其余字面直通；片段 = 点路径取值 ｜ 内建函数调用。v1 内建函数闭集 = `date` / `number` / `fixed` / `percent`；扩充只走提案 + 主版本（`GOVERNANCE.md` §3.1/§3.3），永不触碰外壳文法。
+- 求值器 = mustache 外壳 + 受限表达式子集：`{{ }}` 划定表达式片段，其余字面直通；片段 = 点路径取值 ｜ 内建函数调用。内建函数闭集 = `date` / `number` / `fixed` / `percent`（v1–v3）+ `join` / `count`（fn-collection，§8）+ `upper` / `lower` / `trim` / `substr` / `replace`（fn-string，§9）——后两族随 v4.0 收编；扩充只走提案 + 主版本（`GOVERNANCE.md` §3.1/§3.3），永不触碰外壳文法。
 - **分轴哲学**（全契约通用）：
   - **值面宽松**：数据逐行变化，某行缺键/不可解析不炸整批——缺字段/null/空串 = 空串信号，不可解析 = 原文直通（打印物场景数据不丢、「没格式化」肉眼可见）。钉例：`path:missing-row-field-empty-signal`、`path:null-mid-path-empty-signal`、`date:date-unparseable-passthrough`、`fn-number:number-unparseable-passthrough`。
   - **文法/签名面 fail-fast**：模板内写死的、数据无关的确定性错误（未知函数、参数个数、结构错、n 超界、格式串白名单外字母）报错优于整批静默输出错误内容；全部并入 `expression_syntax_error`，零新 code（§5）。钉例：`shell:unknown-function-fails-fast`、`shell:call-structure-arg-garbage`、`fn-number:number-n-out-of-range`、`fn-date:date-unknown-token`。
 - **求值原子性**：模板求值是原子操作——任一片段 fail-fast 即整次求值失败、无部分产物（错误用例 `expect = {errorCode}` 的编码即此语义）。
 - **范围切分**：资源表达式单值门（ADR 0020）不在求值器——文本插值语义零变化，违例/合法形态的 hydrate 级判定锁在 expand-semantics 契约（`expression_resource_single_ref`，已随工票 04 迁入，钉例见 `pipeline.md` §1）。数据集根键的保留名禁用（`row`、`$` 前缀）属编译/填充面校验，求值面不重钉。行循环 `$index` 自 1 起的供给语义归填充契约，求值器只认上下文供给值。
 - 编辑器红标只认结构面（扫描契约 `expression-scan` 的 `error` 字段只承载结构错，未知函数名不在编辑器标红）；函数名单校验是求值端义务。
-- 一致性边界：语料锁**默认求值器**（受限插值）语义；实现可经求值器注入口换实现，但声明支持本契约的实现必须四模块全绿。
+- 一致性边界：语料锁**默认求值器**（受限插值）语义；实现可经求值器注入口换实现，但声明支持本契约的实现必须六模块全绿。
 
 ## 1. 外壳文法（模块 shell）
 
 - **切分**：`{{` 开、**首个 `}}` 收口**、引号不感知、**片段内禁 `}}` 字面**（`shell:close-braces-in-string-truncates`——字符串实参内出现会在引号闭合前被截断）；未闭合 `{{` 剩余全字面（`shell:unclosed-brace-stays-literal`）；不含 `{{` 的标记串 = 整串字面（`shell:fragmentless-marked-string-literal`）。切分产物形状（literal/fragment/open）由 expression-scan 契约钉定，求值端将 open（未闭合）态按字面拼回。
 - **trim**：片段内容 trim 六字符集——空格/制表/换行/回车/NUL/垂直制表（PHP `trim` 语义）；全角空白不在字符集。字符集边界用例在 scan 契约（`ascii-whitespace-trimmed` / `fullwidth-space-not-trimmed`），求值侧钉例 `shell:whitespace-inside-braces-tolerated`。
 - **片段分类**（文法位消歧）：片段 trim 后，取 `(`、`)`、`,`、`'`、`.`、空白之前的首个 token，其后紧跟可选空白与 `(` 即分类为**调用**，否则为**路径**。名字合法性由白名单校验后置：`foo(bar)` / `日期(bar)` / `foo (bar)` 均按调用分类、白名单外即未知函数 fail-fast（消灭「含 `(` 的怪键名静默输出空串」陷阱，`shell:call-classified-with-space`、`shell:unknown-function-non-ascii`）；`{{date}}`（无 `(`）恒为路径，数据集根键叫 `date` 合法（`shell:bare-name-date-key-is-path`）；首 token 后无左括号仍按路径，路径段内空白属于键名（存量画布字节兼容，`shell:path-with-paren-stays-path`）。
-- **函数名空间**：v1 白名单闭集四函数，大小写敏感（`DATE(...)` 是未知函数）、不保留字化（「函数名只在调用位生效，字段名只在路径位」）；未知函数 = `expression_syntax_error`。未知函数恒报错是**终态**（`GOVERNANCE.md` §6：宿主自定义函数 v1 不开放、不得私造注册口）。
+- **函数名空间**：白名单闭集（v1 = 四函数；v4.0 起随 fn-collection/fn-string 扩至 11 函数，§8/§9），大小写敏感（`DATE(...)` 是未知函数）、不保留字化（「函数名只在调用位生效，字段名只在路径位」）；未知函数 = `expression_syntax_error`。未知函数恒报错是**终态**（`GOVERNANCE.md` §6：宿主自定义函数 v1 不开放、不得私造注册口）。
 - **调用文法**：`调用 := 名字 WS* '(' WS* [实参表] WS* ')'`；`实参 := 路径 | '字符串' | 数字`；实参间 `WS* ',' WS*`，尾逗号与空参数位 = 语法错。字符串字面量仅单引号一种、`''` 翻倍转义（ICU/SQL 风格），串内其余任意字符合法；数字字面量无符号无指数 `数字+ ['.' 数字+]`（负数 n 在文法层即错 `fn-number:number-n-negative`），布尔/null 字面量不进文法；零参调用文法合法、个数归签名层拒（为将来 `now()` 留门，`fn-date:date-zero-args-syntax-error`）。收口后多余内容、括号不平衡、字符串未闭合均 = `expression_syntax_error`（`shell:call-structure-trailing-content` 等）。
 - **WS 字符集**：调用内空白 = 空格/制表/换行/回车四字符。**[未钉]** 与片段 trim 六字符集的差异（NUL/垂直制表不作调用空白）暂无用例，双端现行口径一致。
 - **优先级裁决（结构错 vs 分类）**：片段按调用分类后，结构错（实参表文法）先于白名单校验之后的首参类型检查；首参文法层钉死为路径（`fn-date:date-first-arg-string-syntax-error`、`fn-number:number-first-arg-string-syntax-error`——「格式化常量」是伪场景，误用更早一层被抓住）。
@@ -56,6 +56,7 @@
 ## 5. 错误分类汇总
 
 - 本契约错误 code 全集 = 3 个（注册表 `spec/error-codes.json`）：`expression_syntax_error`（文法结构错、未知函数、参数个数不符、n 超界、格式串白名单外字母）、`expression_type_mismatch`（结构错：标量中途下钻/容器落标量位；参数位类型错：bool/数组/对象）、`expression_row_outside_loop`（`row.` 命名空间门）。零新 code 纪律：同一失败语义不立新 code，扩充走提案（`GOVERNANCE.md` §3.4）。
+- fn-collection / fn-string 两族（§8/§9）沿用零新 code：签名/文法错并入 `expression_syntax_error`、类型错复用 `expression_type_mismatch`（need 20261220-4be0 实现决策 4；49 例新用例仅落此两 code）。
 - 诊断只落 code，消息文案不进契约；code 是三端一致性锚点。
 
 ## 6. 显式不保证清单
@@ -70,4 +71,22 @@
 
 ## 7. 范围外（雾区观察，未定语义）
 
-`map`（枚举→label，label 由数据源自备）、人民币大写、字符串函数族、`now()`、严格度档位、条件/计算扩展：均为提案通道雾区（`GOVERNANCE.md` §7），本版本文法与语料不为它们预留语义（零参调用的文法合法性除外——为 `now()` 留门，个数归签名层拒）。
+`map`（枚举→label，label 由数据源自备）、人民币大写、`now()`、严格度档位、条件/计算扩展：均为提案通道雾区（`GOVERNANCE.md` §7），本版本文法与语料不为它们预留语义（零参调用的文法合法性除外——为 `now()` 留门，个数归签名层拒）。字符串函数族已随提案 005 于 v4.0 收编为 fn-string（§9），移出雾区。
+
+## 8. fn-collection 收集函数族（join / count）
+
+- **签名**：`join(数组路径, '属性名', '分隔符')` 3 参必填（`fn-collection:join-two-args-syntax-error`、`fn-collection:join-one-arg-syntax-error`——深路径列的单参简写先中参数个数不符）；`count(数组路径)` 1 参（`fn-collection:count-two-elements`）。首参恒为路径；join 第二/三参须字符串字面量（先例 date 第二参，`fn-collection:join-second-arg-path-syntax-error`、`fn-collection:join-third-arg-number-syntax-error`）。
+- **首参数组值例外**（签名层划界）：fn-collection 首参**要求数组值**——「容器落参数位 = `expression_type_mismatch`」按函数签名在此位开例外：数组值合法进位；标量/对象落该位反向 `expression_type_mismatch`（`fn-collection:join-first-arg-scalar-type-mismatch`、`fn-collection:join-object-type-mismatch`、`fn-collection:count-scalar-type-mismatch`）；fn-number 族现钉不动。深路径列写法解析为标量落数组位同判（`fn-collection:join-deep-path-column-type-mismatch`——形态一不支持深路径列的具体表现，不静默降级）。
+- **join 语义**：逐元素按属性名取值、按 §2 字符串化、以分隔符连接；元素非对象（含 null）或缺该属性 = 空串占位、分隔符照常（`fn-collection:join-missing-element-field-placeholder`、`fn-collection:join-null-element-placeholder`）。全部元素取值皆空（含属性名不命中全元素）= 输出空串、分隔符残渣不输出（`fn-collection:join-attribute-miss-empty-signal`——缺字段信号同形，「无物可拼」）。
+- **值分轴**：首参路径未命中/null = 空串信号（`fn-collection:join-first-arg-missing-empty-signal`、`fn-collection:join-first-arg-null-empty-signal`）；空数组 = 空串（`fn-collection:join-empty-array-empty`）。
+- **count 语义**：输出 = 元素数十进制直书（`fn-collection:count-two-elements`）；空数组 = `0`（`fn-collection:count-empty-array-zero`——「有数组且为空」与「无此数组」是两个信号，分例钉死）；首参未命中/null = 空串（`fn-collection:count-missing-empty-signal`——继承缺字段空串分轴，字段拼错暴露为空串而非合法的零计数）。
+
+## 9. fn-string 字符串函数族（upper / lower / trim / substr / replace）
+
+- **签名**：`upper(path)` / `lower(path)` / `trim(path)` 各 1 参（`fn-string:upper-two-args-syntax-error`）；`substr(path, start[, length])` 2–3 参（`fn-string:substr-one-arg-syntax-error`，length 缺省 = 到串尾）；`replace(path, 'from', 'to')` 3 参必填（`fn-string:replace-two-args-syntax-error`）。首参恒为路径（`fn-string:upper-first-arg-string-syntax-error`——「变换常量」伪场景更早一层被抓住）；replace 第二参须字符串字面量（`fn-string:replace-second-arg-path-syntax-error`）。
+- **文法面**：substr 的 start/length 须无符号整数数字字面量——负号在文法层即错（`fn-string:substr-negative-start-syntax-error`、`fn-string:substr-negative-length-syntax-error`，先例 `fn-number:number-n-negative`）；字符串/路径实参 = 签名错（`fn-string:substr-second-arg-string-syntax-error`、`fn-string:substr-second-arg-path-syntax-error`，先例 `fn-number:number-second-arg-*`）。
+- **值面**：缺字段/null/空串 = 空串信号（`fn-string:upper-missing-field-empty-signal`、`fn-string:upper-empty-value-empty-signal`，族级钉例）；数值终端先按 §2 字符串化再变换（`fn-string:upper-numeric-value-stringified`）；容器/bool 落参数位 = `expression_type_mismatch`（`fn-string:upper-container-type-mismatch`、`fn-string:upper-bool-type-mismatch`——契约现钉划界，fn-string 无例外）。
+- **upper/lower**：仅 ASCII 字母变换，全角字母/汉字不变换、不损坏（`fn-string:upper-multibyte-ascii-only`——双端零依赖共同子集，不做 locale 敏感全变换）。
+- **trim**：片段 trim 同款六字符集（§1），全角空白不在字符集、原样保留（`fn-string:trim-basic`、`fn-string:trim-fullwidth-not-in-charset`）。
+- **substr**：start 0 起始**码点索引**，多字节字符按码点切、非字节偏移（`fn-string:substr-codepoint-multibyte`——打印物中文域字节偏移必损坏，PHP 侧 `mb_substr` 语义）；length 缺省 = 到串尾（`fn-string:substr-basic-to-end`）；length 截到串尾不越界（`fn-string:substr-length-past-end-clamps`）；start 越界（≥ 码点长）= 空串、length = 0 = 空串（`fn-string:substr-start-out-of-range-empty`、`fn-string:substr-length-zero-empty`——数据态按值面宽松，fail-fast 仅限文法/签名面）。
+- **replace**：字面量**全部替换**为初始语义（`fn-string:replace-all-basic`）；未命中 = 原文直通（`fn-string:replace-needle-miss-passthrough`）；'to' 为空串 = 删除命中段（`fn-string:replace-to-empty-deletes`）；查找/替换串可含多字节字符、字面量全匹配（`fn-string:replace-multibyte`）。

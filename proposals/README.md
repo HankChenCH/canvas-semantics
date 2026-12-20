@@ -34,3 +34,5 @@ proposal ── 转正三步一个 PR ──> integrated（文档保留为历史
 | [001](0001-expression-fallback-warning.md) | 软诊断（warnings）语料面落地与 expression_fallback_empty 注册 | integrated（2026-10-18，工票 05） | 未单建（钉 PHP 权威端既有行为，正式用例随转正落 expand/flow v1.1） |
 | [002](0002-fn-date-quarter-token.md) | 日期 token 收编季度 Q（expression-eval v3.0） | integrated（2026-10-19，工票 08 验收演示） | 已迁入 `corpus/expression-eval/v3.0/fn-date.json`（提案期目录随之删除） |
 | [003](003-row-split-pagination.md) | 模板表逐行拆分分页模式（paginate options `split`，paginate-semantics v2.0） | integrated（2026-10-22，工作区 row-split-pagination 工票 07） | 已迁入 `corpus/paginate-semantics/v2.0/paginate.json`（提案期目录随之删除） |
+| [004](004-fn-collection.md) | 收集函数族 fn-collection（join/count 形态一，expression-eval v4.0） | integrated（2026-12-20，工票 20261220-d166，与 005 并一个转正提交） | 已迁入 `corpus/expression-eval/v4.0/fn-collection.json`（提案期目录随之删除） |
+| [005](005-fn-string.md) | 字符串函数精简集 fn-string（upper/lower/trim/substr/replace，expression-eval v4.0） | integrated（2026-12-20，工票 20261220-d166，与 004 并一个转正提交） | 已迁入 `corpus/expression-eval/v4.0/fn-string.json`（提案期目录随之删除） |

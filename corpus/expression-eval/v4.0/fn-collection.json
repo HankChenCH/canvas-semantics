@@ -1,0 +1,273 @@
+{
+    "meta": {
+        "contract": "expression-eval v4.0",
+        "notes": [
+            "v4.0 = 提案 004（fn-collection 收集函数族 join/count）转正（2026-12-20，工票 20261220-d166，转正三步一个提交）：提案期 19 例迁入（模板/上下文/期望逐字节不变）；v3.0 目录冻结（GOVERNANCE §4）；",
+            "语义权威面 = ../../spec/expression.md §8（提案 004 §薄规格影响合入）；零新 code（expression_syntax_error / expression_type_mismatch 复用，spec 实现决策 4）；提案历史与提案期出红证据（未知函数 fail-fast 命中）见 ../../proposals/004-fn-collection.md 转正记录；",
+            "载体形态：cases[] = {name, description, template, context, expect}，expect = 输出串 | {errorCode}；用例名唯一作用域 = 契约版本、跨模块文件。"
+        ]
+    },
+    "cases": [
+        {
+            "name": "join-multi-element",
+            "description": "正形态:2 元素数组按属性名取列、分隔符连接",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ]
+            },
+            "expect": "张三、李四"
+        },
+        {
+            "name": "join-single-element",
+            "description": "单元素:无分隔符插入",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    }
+                ]
+            },
+            "expect": "张三"
+        },
+        {
+            "name": "join-empty-array-empty",
+            "description": "空数组:无元素可拼,输出空串",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": []
+            },
+            "expect": ""
+        },
+        {
+            "name": "join-missing-element-field-placeholder",
+            "description": "元素缺属性 = 空串占位、分隔符照常(中位缺失)",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "other": 1
+                    },
+                    {
+                        "name": "王五"
+                    }
+                ]
+            },
+            "expect": "张三、、王五"
+        },
+        {
+            "name": "join-null-element-placeholder",
+            "description": "元素为 null 同缺属性占位(尾位缺失,尾随分隔符照常)",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    null
+                ]
+            },
+            "expect": "张三、"
+        },
+        {
+            "name": "join-attribute-miss-empty-signal",
+            "description": "属性名不命中全元素(无任何非空取值)= 输出空串不报错,分隔符残渣不输出",
+            "template": "{{join(attendees, 'nama', '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ]
+            },
+            "expect": ""
+        },
+        {
+            "name": "join-first-arg-missing-empty-signal",
+            "description": "首参路径未命中 = 空串信号(缺字段分轴,不报错)",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "orderNo": "A2026-001"
+            },
+            "expect": ""
+        },
+        {
+            "name": "join-first-arg-null-empty-signal",
+            "description": "首参 null 同缺字段空串信号",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": null
+            },
+            "expect": ""
+        },
+        {
+            "name": "join-first-arg-scalar-type-mismatch",
+            "description": "标量落数组位 = 反向类型错(首参要求数组值)",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": "张三"
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        },
+        {
+            "name": "join-deep-path-column-type-mismatch",
+            "description": "深路径列写法解析为标量落首参数组位 = 反向类型错(形态一不支持深路径列,不静默降级)",
+            "template": "{{join(users.profile.name, 'name', '、')}}",
+            "context": {
+                "users": {
+                    "profile": {
+                        "name": "张三"
+                    }
+                }
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        },
+        {
+            "name": "join-object-type-mismatch",
+            "description": "对象落首参数组位 = 反向类型错(要求数组,对象非数组)",
+            "template": "{{join(attendees, 'name', '、')}}",
+            "context": {
+                "attendees": {
+                    "n": 1
+                }
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        },
+        {
+            "name": "join-second-arg-path-syntax-error",
+            "description": "第二参须字符串字面量:写路径 = 签名错(先例 date-second-arg-path)",
+            "template": "{{join(attendees, row.attr, '、')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ],
+                "row": {
+                    "attr": "name"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "join-third-arg-number-syntax-error",
+            "description": "第三参须字符串字面量:写数字 = 签名错(先例 date-second-arg-number-syntax-error)",
+            "template": "{{join(attendees, 'name', 1)}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ]
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "join-two-args-syntax-error",
+            "description": "分隔符必填(3 参):缺第三参 = 参数个数不符",
+            "template": "{{join(attendees, 'name')}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ]
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "join-one-arg-syntax-error",
+            "description": "3 参必填:深路径列简写单参调用 = 参数个数不符(签名面先于首参取值,先例 number-three-args-syntax-error)",
+            "template": "{{join(users.profile.name)}}",
+            "context": {
+                "users": {
+                    "profile": {
+                        "name": "张三"
+                    }
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "count-two-elements",
+            "description": "正形态:元素数十进制直书",
+            "template": "{{count(attendees)}}",
+            "context": {
+                "attendees": [
+                    {
+                        "name": "张三"
+                    },
+                    {
+                        "name": "李四"
+                    }
+                ]
+            },
+            "expect": "2"
+        },
+        {
+            "name": "count-empty-array-zero",
+            "description": "空数组 = 「0」(有数组且为空,与缺数组是两个信号)",
+            "template": "{{count(attendees)}}",
+            "context": {
+                "attendees": []
+            },
+            "expect": "0"
+        },
+        {
+            "name": "count-missing-empty-signal",
+            "description": "首参未命中数组 = 空串信号(缺字段分轴;「0」只表达空数组,拼错字段暴露为空串)",
+            "template": "{{count(attendees)}}",
+            "context": {
+                "orderNo": "A2026-001"
+            },
+            "expect": ""
+        },
+        {
+            "name": "count-scalar-type-mismatch",
+            "description": "标量落数组位 = 反向类型错(与 join 同划界)",
+            "template": "{{count(attendees)}}",
+            "context": {
+                "attendees": "张三"
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        }
+    ]
+}

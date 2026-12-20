@@ -17,10 +17,12 @@
 
 | 契约 id | 语义域 | 版本规范形 | 模块文件 | 模块文件说明 |
 |---|---|---|---|---|
-| `expression-eval` | 表达式求值 | `v3.0`（季度 `Q` 随提案 0002 收编，2026-10-19；`v2.0` 目录冻结） | `shell` | mustache 外壳与片段切分语义 |
+| `expression-eval` | 表达式求值 | `v4.0`（join/count 随提案 004、upper/lower/trim/substr/replace 随提案 005 收编，2026-12-20；`v3.0` 目录冻结） | `shell` | mustache 外壳与片段切分语义 |
 | | | | `path` | 路径求值与保留名 |
 | | | | `fn-date` | 日期函数与 dateTokens 转译 |
 | | | | `fn-number` | 数字函数族 number/fixed/percent（共享格式化底座故共文件） |
+| | | | `fn-collection` | 收集函数族 join/count（数组路径 + 属性名/分隔符常量参，形态一） |
+| | | | `fn-string` | 字符串函数精简集 upper/lower/trim/substr/replace |
 | `expression-scan` | 表达式片段扫描（编辑器扫描面） | `v1.0` | `scan` | 整文件迁移，单模块 |
 | `expand-semantics` | hydrate 数据填充 | `v1.1`（软诊断语料面，工票 05） | `expand` | 整文件迁移，单模块 |
 | `paginate-semantics` | 分页 | `v2.0`（逐行拆分 `split` 随提案 003 转正，2026-10-22；`v1.0` 目录冻结） | `paginate` | 整文件迁移，单模块 |
@@ -44,12 +46,14 @@
   "contracts": [
     {
       "id": "expression-eval",
-      "version": "v3.0",
+      "version": "v4.0",
       "moduleFiles": [
-        { "id": "shell",     "support": "supported", "note": "" },
-        { "id": "path",      "support": "supported", "note": "" },
-        { "id": "fn-date",   "support": "supported", "note": "" },
-        { "id": "fn-number", "support": "supported", "note": "" }
+        { "id": "shell",        "support": "supported", "note": "" },
+        { "id": "path",         "support": "supported", "note": "" },
+        { "id": "fn-date",      "support": "supported", "note": "" },
+        { "id": "fn-number",    "support": "supported", "note": "" },
+        { "id": "fn-collection", "support": "supported", "note": "" },
+        { "id": "fn-string",    "support": "supported", "note": "" }
       ]
     },
     {

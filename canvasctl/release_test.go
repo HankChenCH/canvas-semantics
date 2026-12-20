@@ -256,19 +256,20 @@ func TestReleaseArtifactShape(t *testing.T) {
 	}
 }
 
-// 端到端：真实语料整仓发版。清点计数钉住当前语料面（5 契约 / 10 版本目录 /
-// 16 模块文件 / 390 用例 + spec/ 4 文件）；产物内语料自含 validate 全绿。
+// 端到端：真实语料整仓发版。清点计数钉住当前语料面（5 契约 / 11 版本目录 /
+// 22 模块文件 / 546 用例 + spec/ 4 文件）；产物内语料自含 validate 全绿。
 // （paginate-semantics v2.0 转正后 8→9 / 14→15 / 350→370 / 18→19；
 //
-//	v2.1 勘误版新增目录后 9→10 / 15→16 / 370→390 / 19→20）
+//	v2.1 勘误版新增目录后 9→10 / 15→16 / 370→390 / 19→20；
+//	expression-eval v4.0 提案 004/005 转正新增目录后 10→11 / 16→22 / 390→546 / 20→26）
 func TestReleaseRealCorpus(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "release")
 	res := Release("..", out)
 	if len(res.Errors) != 0 {
 		t.Fatalf("真实语料应可发版：\n%s", joinErrs(res.Errors))
 	}
-	if res.ReleaseContracts != 5 || res.ReleaseVersions != 10 || res.ReleaseModuleFiles != 16 ||
-		res.ReleaseCases != 390 || res.ReleaseFiles != 20 {
+	if res.ReleaseContracts != 5 || res.ReleaseVersions != 11 || res.ReleaseModuleFiles != 22 ||
+		res.ReleaseCases != 546 || res.ReleaseFiles != 26 {
 		t.Fatalf("真实语料清点不符：%+v", res.Result)
 	}
 	if res.ReleaseBytes <= 0 {
