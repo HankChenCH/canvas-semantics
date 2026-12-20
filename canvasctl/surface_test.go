@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -233,8 +235,15 @@ func TestValidateSupportSurfaceTable(t *testing.T) {
 }
 
 // 端到端：go-canvas 的真实声明（仓外文件，针对真实语料根）必须全绿。
+// 声明依赖仓外兄弟仓（../../go-canvas）：单仓 checkout（CI）无兄弟仓，跨仓互检
+// 不可执行时 SKIP 留痕，义务转移至 canvasctl validate --surface <go-canvas 声明>
+// 命令形态承载；带仓环境（本地/运行 worktree）互检照跑照判。
 func TestRealGoSurfaceGreen(t *testing.T) {
-	res := ValidateSupportSurface("..", "../../go-canvas/support-surface.json")
+	surfacePath := "../../go-canvas/support-surface.json"
+	if _, err := os.Stat(surfacePath); err != nil && errors.Is(err, os.ErrNotExist) {
+		t.Skipf("go-canvas 兄弟仓声明 %s 不在盘（单仓 checkout）：跨仓互检义务转移至 canvasctl validate --surface <go-canvas 声明> 命令形态，带仓环境照跑照判", surfacePath)
+	}
+	res := ValidateSupportSurface("..", surfacePath)
 	if len(res.Errors) != 0 {
 		t.Fatalf("go-canvas 真实声明应全绿：\n%s", joinErrs(res.Errors))
 	}
