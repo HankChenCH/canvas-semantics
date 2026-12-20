@@ -1,0 +1,363 @@
+{
+    "meta": {
+        "contract": "expression-eval v4.0",
+        "notes": [
+            "提案 005(fn-string)提案期用例,工票 20261220-d166 产出;volatile、不占 contract 版本(GOVERNANCE §7),转正时全量迁入 corpus/expression-eval/v4.0/fn-string.json(与提案 004 并一个转正提交,六模块全量快照);meta.contract 双写互检自迁入 v4.0 目录起生效(先例提案 003);",
+            "钉面语义依据 = proposals/005-fn-string.md(spec need20261220-4be0-20261220-c9a6 实现决策 2、验收场景 FR-3、substr 负号/串参文法错异常流);边缘语义提案期终裁:upper/lower 仅 ASCII 变换、trim 六字符集、substr 0 起始码点索引、replace 字面量全替换(空值/越界/未命中/多字节,spec 实现决策 2 授权);",
+            "提案期出红:upper/lower/trim/substr/replace 均不在 v3.0 白名单,现行 runner 面正形态用例与 type_mismatch 负形态用例命中未知函数 fail-fast(expression_syntax_error),转正后随实现票接线转绿;",
+            "载体形态同 expression-eval:cases[] = {name, description, template, context, expect},expect = 输出串 | {errorCode};errorCode 仅 expression_syntax_error / expression_type_mismatch(零新 code,spec 实现决策 4)。"
+        ]
+    },
+    "cases": [
+        {
+            "name": "upper-basic",
+            "description": "正形态:小写规整为大写(spec FR-3 场景原例)",
+            "template": "{{upper(certificate.level)}}",
+            "context": {
+                "certificate": {
+                    "level": "gold"
+                }
+            },
+            "expect": "GOLD"
+        },
+        {
+            "name": "upper-mixed-case",
+            "description": "大小写混合全变换,非字母字符原样",
+            "template": "{{upper(row.v)}}",
+            "context": {
+                "row": {
+                    "v": "AbC dEf"
+                }
+            },
+            "expect": "ABC DEF"
+        },
+        {
+            "name": "lower-mixed-case",
+            "description": "大写规整为小写",
+            "template": "{{lower(row.v)}}",
+            "context": {
+                "row": {
+                    "v": "MiXeD"
+                }
+            },
+            "expect": "mixed"
+        },
+        {
+            "name": "upper-multibyte-ascii-only",
+            "description": "仅 ASCII 字母变换:全角字母/汉字不变换不损坏(多字节安全)",
+            "template": "{{upper(row.v)}}",
+            "context": {
+                "row": {
+                    "v": "ＡＢＣa中文"
+                }
+            },
+            "expect": "ＡＢＣA中文"
+        },
+        {
+            "name": "upper-numeric-value-stringified",
+            "description": "数值终端先按 §2 字符串化再变换",
+            "template": "{{upper(row.v)}}",
+            "context": {
+                "row": {
+                    "v": 98.5
+                }
+            },
+            "expect": "98.5"
+        },
+        {
+            "name": "upper-missing-field-empty-signal",
+            "description": "字段缺失 = 空串信号(值面宽松,族级钉例)",
+            "template": "{{upper(row.field)}}",
+            "context": {
+                "row": {}
+            },
+            "expect": ""
+        },
+        {
+            "name": "upper-empty-value-empty-signal",
+            "description": "空串输入 = 空串",
+            "template": "{{upper(row.v)}}",
+            "context": {
+                "row": {
+                    "v": ""
+                }
+            },
+            "expect": ""
+        },
+        {
+            "name": "upper-two-args-syntax-error",
+            "description": "1 参签名:多实参 = 参数个数不符",
+            "template": "{{upper(row.v, 1)}}",
+            "context": {
+                "row": {
+                    "v": "gold"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "upper-first-arg-string-syntax-error",
+            "description": "首参文法层钉死为路径:「变换常量」伪场景更早一层被抓住(先例 date-first-arg-string-syntax-error)",
+            "template": "{{upper('gold')}}",
+            "context": {},
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "upper-container-type-mismatch",
+            "description": "容器落参数位 = 类型错(契约现钉划界,fn-string 无例外)",
+            "template": "{{upper(row.tags)}}",
+            "context": {
+                "row": {
+                    "tags": [
+                        "a"
+                    ]
+                }
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        },
+        {
+            "name": "upper-bool-type-mismatch",
+            "description": "bool 落参数位 = 类型错(契约级现钉,形态不进契约)",
+            "template": "{{upper(row.flag)}}",
+            "context": {
+                "row": {
+                    "flag": true
+                }
+            },
+            "expect": {
+                "errorCode": "expression_type_mismatch"
+            }
+        },
+        {
+            "name": "trim-basic",
+            "description": "片段 trim 同款六字符集(空格/制表):两侧全剥",
+            "template": "{{trim(row.v)}}",
+            "context": {
+                "row": {
+                    "v": "  结业证\t "
+                }
+            },
+            "expect": "结业证"
+        },
+        {
+            "name": "trim-fullwidth-not-in-charset",
+            "description": "全角空白不在 trim 字符集,原样保留(先例 scan fullwidth-space-not-trimmed)",
+            "template": "{{trim(row.v)}}",
+            "context": {
+                "row": {
+                    "v": "　结业证　"
+                }
+            },
+            "expect": "　结业证　"
+        },
+        {
+            "name": "substr-basic-to-end",
+            "description": "2 参形态:start 起到串尾(编号截取场景)",
+            "template": "{{substr(row.code, 1)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": "2026-001"
+        },
+        {
+            "name": "substr-with-length",
+            "description": "3 参形态:start=0 + length 截段",
+            "template": "{{substr(row.code, 0, 4)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": "A202"
+        },
+        {
+            "name": "substr-start-out-of-range-empty",
+            "description": "start 越界(≥ 码点长)= 空串(数据态按值面宽松,不报错)",
+            "template": "{{substr(row.code, 99)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": ""
+        },
+        {
+            "name": "substr-length-past-end-clamps",
+            "description": "length 截到串尾不越界",
+            "template": "{{substr(row.code, 5, 99)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": "-001"
+        },
+        {
+            "name": "substr-length-zero-empty",
+            "description": "length = 0 = 空串(不是「缺省到串尾」)",
+            "template": "{{substr(row.code, 2, 0)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": ""
+        },
+        {
+            "name": "substr-codepoint-multibyte",
+            "description": "0 起始码点索引:多字节字符按码点切,非字节偏移(打印物中文域)",
+            "template": "{{substr(row.v, 1, 1)}}",
+            "context": {
+                "row": {
+                    "v": "张三丰"
+                }
+            },
+            "expect": "三"
+        },
+        {
+            "name": "substr-second-arg-string-syntax-error",
+            "description": "start 须无符号整数数字字面量:写字符串字面量 = 文法/签名错(串参文法错)",
+            "template": "{{substr(row.code, '1')}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "substr-second-arg-path-syntax-error",
+            "description": "start 写路径 = 文法/签名错(先例 number-second-arg-path)",
+            "template": "{{substr(row.code, row.start)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001",
+                    "start": 1
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "substr-negative-start-syntax-error",
+            "description": "start 负号 = 数字字面量文法层即错(先例 number-n-negative)",
+            "template": "{{substr(row.code, -1)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "substr-negative-length-syntax-error",
+            "description": "length 负号同 start,文法层即错",
+            "template": "{{substr(row.code, 1, -2)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "substr-one-arg-syntax-error",
+            "description": "2 口起步:缺 start = 参数个数不符",
+            "template": "{{substr(row.code)}}",
+            "context": {
+                "row": {
+                    "code": "A2026-001"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "replace-all-basic",
+            "description": "全部替换为初始语义:所有命中段都替换",
+            "template": "{{replace(row.v, 'a', 'X')}}",
+            "context": {
+                "row": {
+                    "v": "a-b-a"
+                }
+            },
+            "expect": "X-b-X"
+        },
+        {
+            "name": "replace-needle-miss-passthrough",
+            "description": "未命中 = 原文直通(值面)",
+            "template": "{{replace(row.v, 'zzz', 'X')}}",
+            "context": {
+                "row": {
+                    "v": "a-b-a"
+                }
+            },
+            "expect": "a-b-a"
+        },
+        {
+            "name": "replace-to-empty-deletes",
+            "description": "替换目标空串 = 删除命中段",
+            "template": "{{replace(row.v, 'a', '')}}",
+            "context": {
+                "row": {
+                    "v": "a-b-a"
+                }
+            },
+            "expect": "-b-"
+        },
+        {
+            "name": "replace-multibyte",
+            "description": "多字节字面量查找替换,字面量全匹配不损坏字符",
+            "template": "{{replace(row.v, '证书', '文凭')}}",
+            "context": {
+                "row": {
+                    "v": "结业证书"
+                }
+            },
+            "expect": "结业文凭"
+        },
+        {
+            "name": "replace-two-args-syntax-error",
+            "description": "3 参必填:缺替换目标 = 参数个数不符",
+            "template": "{{replace(row.v, 'a')}}",
+            "context": {
+                "row": {
+                    "v": "a-b-a"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        },
+        {
+            "name": "replace-second-arg-path-syntax-error",
+            "description": "第二参须字符串字面量:写路径 = 签名错",
+            "template": "{{replace(row.v, row.from, 'X')}}",
+            "context": {
+                "row": {
+                    "v": "a-b-a",
+                    "from": "a"
+                }
+            },
+            "expect": {
+                "errorCode": "expression_syntax_error"
+            }
+        }
+    ]
+}
